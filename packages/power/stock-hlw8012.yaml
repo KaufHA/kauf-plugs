@@ -22,6 +22,9 @@ power:
     - calibrate_linear:
         - $power_cal_val1_in -> $power_cal_val1_out
         - $power_cal_val2_in -> $power_cal_val2_out
+    # the fitted line can put 0 a hair below zero (shows as -0.00); never report negative
+    - clamp:
+        min_value: 0
 
 current:
   name: Current
@@ -32,6 +35,8 @@ current:
     - calibrate_linear:
         - $current_cal_val1_in -> $current_cal_val1_out
         - $current_cal_val2_in -> $current_cal_val2_out
+    - clamp:
+        min_value: 0
 
 voltage:
   name: Voltage
@@ -42,3 +47,5 @@ voltage:
     - calibrate_linear:
         - $voltage_cal_val1_in -> $voltage_cal_val1_out
         - $voltage_cal_val2_in -> $voltage_cal_val2_out
+    - clamp:
+        min_value: 0

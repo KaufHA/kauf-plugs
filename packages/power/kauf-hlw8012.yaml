@@ -24,6 +24,26 @@ power:
     - calibrate_linear:
         - $power_cal_val1_in -> $power_cal_val1_out
         - $power_cal_val2_in -> $power_cal_val2_out
+    # the fitted line can put 0 a hair below zero (shows as -0.00); never report negative
+    - clamp:
+        min_value: 0
+
+# Interval-average power: pulses counted over each update period, published every period and never
+# early-published.  Total Daily Energy integrates this instead of the instantaneous Power sensor, so energy
+# equals the pulse count exactly no matter how fast the load cycles.  Hidden; Power is what users see.
+average_power:
+  id: wattage_avg
+  internal: true
+  filters:
+    - calibrate_linear:
+        - $power_cal_val1_in -> $power_cal_val1_out
+        - $power_cal_val2_in -> $power_cal_val2_out
+    - clamp:
+        min_value: 0
+    - lambda: |-
+        float return_val = x * ${sub_power_scale};
+        if ( return_val > 5000.0f ) return {};
+        return return_val;
 
 current:
   name: Current
@@ -34,6 +54,8 @@ current:
     - calibrate_linear:
         - $current_cal_val1_in -> $current_cal_val1_out
         - $current_cal_val2_in -> $current_cal_val2_out
+    - clamp:
+        min_value: 0
 
 voltage:
   name: Voltage
@@ -44,3 +66,5 @@ voltage:
     - calibrate_linear:
         - $voltage_cal_val1_in -> $voltage_cal_val1_out
         - $voltage_cal_val2_in -> $voltage_cal_val2_out
+    - clamp:
+        min_value: 0

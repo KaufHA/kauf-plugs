@@ -16,6 +16,8 @@ substitutions:
 
   # universal HLW8012 behavior defaults
   sub_pm_chip:          hlw8012      # selects power/${component_family}-${sub_pm_chip}.yaml
+  sub_energy_power_id:  wattage      # sensor Total Daily Energy integrates; kauf PLF10/PLF12 targets use the interval average
+  sub_power_scale:      "1.0f"  # power scaling applied to that interval average
   current_resistor_val: "0.001"
   power_cal_val1_in:    "0.0"
   power_cal_val1_out:   "0.0"
@@ -139,7 +141,7 @@ sensor:
   - platform: total_daily_energy
     name: Total Daily Energy
     id: tde
-    power_id: wattage
+    power_id: $sub_energy_power_id
     filters:
       - multiply: 0.001  ## convert Wh to kWh
     unit_of_measurement: kWh

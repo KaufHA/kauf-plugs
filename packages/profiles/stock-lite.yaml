@@ -41,6 +41,8 @@ substitutions:
   voltage_divider_val:  "2401"
   sub_hlw_model:         HLW8012
   sub_pm_chip:           hlw8012      # selects power/${component_family}-${sub_pm_chip}.yaml
+  sub_energy_power_id:  wattage      # sensor Total Daily Energy integrates; kauf PLF10/PLF12 targets use the interval average
+  sub_power_scale:      "id(scale_power).state/100.0f"  # power scaling applied to that interval average
   power_cal_val1_in:    "0.0"
   power_cal_val1_out:   "0.0"
   power_cal_val2_in:    "333.8"
@@ -203,6 +205,16 @@ binary_sensor:
     name: Device In Use
 
 
+# https://esphome.io/guides/automations.html#global-variables
+globals:
+    # set by factory firmware while its test owns the LEDs, so the power status and the error status blink
+    # don't draw over the test pattern.
+  - id: kauf_led_override
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+
 # https://esphome.io/guides/automations.html#script-component
 script:
 
@@ -210,6 +222,8 @@ script:
   - id: script_set_power_leds
     then:
       - lambda: |-
+          if ( id(kauf_led_override) ) return;
+
           // if blue led follows power status
           if ( (id(select_bled).current_option() == "Power Status") || (id(select_bled).current_option() == "Error and Power") ) {
             id(blue_led).publish_state(id(relay).state); }
@@ -428,7 +442,7 @@ sensor:   # Power monitoring sensors output to Home Assistant
   - platform: total_daily_energy
     name: Total Daily Energy
     id: tde
-    power_id: wattage
+    power_id: $sub_energy_power_id
     filters:
       - multiply: 0.001  ## convert Wh to kWh
     unit_of_measurement: kWh
@@ -619,7 +633,8 @@ interval:
   - interval: 5s
     then:
       - lambda: |-
-          if ( ( ((App.get_app_state() & STATUS_LED_ERROR  ) != 0u) ||
+          if ( !id(kauf_led_override) &&
+               ( ((App.get_app_state() & STATUS_LED_ERROR  ) != 0u) ||
                  ((App.get_app_state() & STATUS_LED_WARNING) != 0u) )
               && !id(blink_status_led).is_running() )
             id(blink_status_led).execute();

@@ -102,7 +102,7 @@ The LED, button, scaling, and Early Publish configuration entities are available
 
 ***Button Config*** select entity — Defines when the button toggles the relay. To disable the button toggling the relay, select the *Don't Toggle* option. Otherwise, you can select the relay to toggle either on press or on release of the button. Toggle on release might be desired in order to have a different action performed when the button is held for a certain amount of time — for instance, toggling can be blocked in case the button is held for 30 seconds to reenable the Wi-Fi AP. Defaults to *Toggle on Press*.
 
-***Early Publish*** switch entity *(`kauf` components with `lite` or `default`)* — Controls whether the plug will report power usage before the configured update interval if a change greater than configured thresholds is detected. Restores its last-saved state, defaulting **off** on first boot. Default thresholds are +/- 3W or 25%.
+***Early Publish*** switch entity *(`kauf` components with `lite` or `default`)* — Controls whether the plug will report power usage before the configured update interval when the power changes. A change is reported when it exceeds the larger of 25% and 1W (by default), and only after several consecutive measurements agree, so momentary spikes and dips aren't reported. When a load turns off there are no measurements to agree, so the plug instead reports the most the load could still be drawing once pulses from the chip have stopped for a moment, then 0 when the timeout passes. Changes are typically reported within 1–1.5 seconds. At most one early report is sent per second. After an early report, the next one waits until a full update interval has gone by without a change big enough to report, so a load that keeps switching on and off (a blinking light, a cycling heater) gets periodic averages instead of a report for every change. A load turning off is still reported as 0 right away once the timeout passes. Restores its last-saved state, defaulting **on** on first boot. (Updating from an earlier firmware resets this switch to on once.)
 
 ***Scale Current***, ***Scale Power***, ***Scale Voltage*** number entities — Disabled by default. Scale the respective sensor. Can be used to calibrate the plug.
 
@@ -123,9 +123,24 @@ The LED, button, scaling, and Early Publish configuration entities are available
 
 ## Sensor Entities
 
-***Power***, ***Current***, ***Voltage*** sensor entities — Power-monitoring readings from the plug's power-monitoring chip.
+***Power***, ***Current***, ***Voltage*** sensor entities — Power-monitoring readings from the plug's power-monitoring chip. On PLF10 and PLF12 with `kauf` components:
 
-***Total Daily Energy*** sensor entity — Reports total energy used so far each day, resets at midnight.
+- Each periodic report of Power is the average over the update interval. It is calculated from the energy the chip measured during that interval, including the partial pulses at each end, so it is steady for a steady load and correct for a load that cycles on and off within the interval.
+- An early report sends the most recent measurement (a fraction of a second) instead. So does the next periodic report after it, so that the old load doesn't drag the reading back toward its previous value.
+- Right after a load turns off, a report may show a small leftover value (the most the load could still be drawing) until no pulse has arrived for `sub_hlw_timeout` (3s by default). After that, it reports 0. It never reports 0 before then.
+- Current is also the average over the update interval. Voltage is measured once at the start of each update interval and reported as soon as it is measured.
+
+***Total Daily Energy*** sensor entity — Reports total energy used so far each day, resets at midnight. On PLF10 and PLF12 with `kauf` components, it is calculated from every pulse the power-monitoring chip sends during each update interval, so it stays accurate for loads that cycle on and off faster than the update interval (heaters, kettles, etc.), independent of early publish.
+
+***Average Power*** sensor entity *(PLF10 and PLF12 with `kauf` components; hidden by default)* — The average power over each update interval, calculated from the whole pulses the power-monitoring chip sends during that interval. It is reported once per update interval and never early-published. It usually matches Power. It differs right after an early report and while a load is turning off, and at very low loads it can step by one pulse between intervals. Every pulse is counted exactly once, which is why Total Daily Energy is calculated from this sensor. It is hidden by default; to show it in Home Assistant, add this to your yaml file:
+
+```yaml
+sensor:
+  - id: !extend hlw_main
+    average_power:
+      name: Average Power
+      internal: false
+```
 
 ***Device In Use*** binary sensor entity *(`lite` and `default`)* — Indicates whether the plugged-in device is running. `default` uses the *Use Threshold* entity; `lite` uses the `sub_threshold` YAML substitution.
 
@@ -182,13 +197,29 @@ You can configure the following aspects by adding substitutions to your own yaml
 
 ***sub_pm_initial_option*** — Defines the default option for the power monitoring update interval select entity. `default` profile only.
 
-***sub_early_publish_percent*** — Defines a percentage change, relative to the current power output, at which the plug will ignore the configured update interval and immediately report a new power output. Defaults to 25%.
+***sub_early_publish_percent*** — Defines a percentage change, relative to the last reported power, at which the plug will report a new power reading before the configured update interval. When `sub_early_publish_absolute` is also set (as it is by default), the change must exceed the larger of the two. Defaults to 25%.
 
-***sub_early_publish_percent_min_power*** — Defines a minimum power, under which the early-publish-percent configuration will be ignored. Defaults to 0.5W.
+***sub_early_publish_percent_min_power*** — Defines a minimum power under which the early-publish-percent configuration will be ignored. Only used when `sub_early_publish_absolute` is not set. Defaults to 0.5W.
 
-***sub_early_publish_absolute*** — Defines an absolute power change after which the plug will ignore the configured update interval and update immediately. The unit for this is **not watts** but rather a raw value used under the hood for processing. To figure out what value you need here, you can enable verbose logging and the HLW component will output the needed raw value. It's model-specific and already set to approximate a 3W change by default: 16.68 for PLF10 (1W ≈ 5.56), 4.05 for PLF12 (1W ≈ 1.35).
+***sub_early_publish_absolute*** — Defines the minimum power change that will be reported early; smaller changes are never reported early, no matter the percentage. The unit for this is **not watts** but rather a raw value used under the hood for processing. It's model-specific and already set to approximate a 1W change by default: 5.56 for PLF10, 1.35 for PLF12. Setting `debug: true` on the component (see below) logs raw values.
 
 ***sub_hlw_timeout*** — Sets an amount of time to wait for a signal from the power monitoring chip before assuming the power being used is 0W. Defaults to 3s.
+
+***early publish tuning*** *(`kauf` components only)* — The following options can be changed on the power-monitoring component with an override block. Defaults are shown; most users will never need to change them.
+
+```yaml
+sensor:
+  - id: !extend hlw_main
+    sample_interval: 200ms            # minimum length of one power measurement
+    confirm_samples: 3                # measurements that must agree before an early report
+    confirm_time: 400ms               # minimum time those measurements must cover
+    confirm_tolerance: 15             # how closely (%) they must agree
+    early_publish_min_interval: 1s    # minimum time between reports
+    cf1_settle: 20ms                  # time ignored after switching between current and voltage measurement
+    debug: false                      # log every measurement and early-publish decision
+```
+
+Lowering `confirm_samples`/`confirm_time` reports changes faster but makes it more likely that a brief spike or dip gets reported.
 
 ***sub_debounce*** — Requires an integer without units. Defines the debounce time in milliseconds. It directly controls debounce in `lite` and `minimal`; in `default`, debounce is instead controlled by the *Debounce Time* config entity.
 

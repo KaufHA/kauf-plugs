@@ -31,7 +31,7 @@ substitutions:
   sub_default_scale_current: "100"
   sub_default_scale_voltage: "100"
 
-  sub_early_publish_absolute: "16.68"  # for PLF10, 1w is approximately 5.56.  16.68 is approximately 3w.
+  sub_early_publish_absolute: "5.56"  # for PLF10, 1w is approximately 5.56.
 
 esp8266:
   board: esp01_1m

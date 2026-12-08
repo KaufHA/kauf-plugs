@@ -5,7 +5,7 @@ substitutions:
   sub_hlw_timeout: 3s
   sub_early_publish_percent:           "25"
   sub_early_publish_percent_min_power: "0.5"
-  sub_early_publish_absolute:          "16.68" # for PLF10, 1w is approximately 5.56.  16.68 is approximately 3w.
+  sub_early_publish_absolute:          "5.56"  # for PLF10, 1w is approximately 5.56.
 
   # KAUF deprecated substitutions
   sub_web_server_product: plug

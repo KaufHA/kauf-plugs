@@ -1,5 +1,8 @@
 # this file defines kauf-specific overrides for PLF10.
 
+substitutions:
+  sub_energy_power_id: wattage_avg   # Total Daily Energy integrates kauf_hlw8012's interval average
+
 packages:
   common_target: !include plf10-common.yaml
 
