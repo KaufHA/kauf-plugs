@@ -1,7 +1,14 @@
-# Gitignore settings for ESPHome
-# This is an example and may include too much for your use-case.
-# You can modify this file to suit your needs.
-/.esphome/
-/secrets.yaml
-/.codex/
+# The only .gitignore in this repo. Patterns without a leading / apply in every folder.
+
+# ESPHome build folders, secrets and dev configs
+.esphome/
+secrets.yaml
+.codex/
 *dev.yaml
+*test.yaml
+*.bin.gz
+*.bin
+
+
+# ESPHome writes a .gitignore into every folder it compiles in; ignore those, keep only this one
+/*/**/.gitignore

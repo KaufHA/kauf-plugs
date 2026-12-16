@@ -156,6 +156,8 @@ Diagnostic entities are available in `lite` and `default` and are disabled by de
 
 ***Button Press Duration*** sensor entity *(`default` only)* — Indicates the amount of time in milliseconds that the button was last pressed for. Reads zero while the button is being pressed.
 
+***Firmware Update*** update entity *(PLF10 and PLF12 precompiled update files only)* — Checks once a week for a newer KAUF release and shows it in Home Assistant with a link to the release notes. The Update button in Home Assistant does not install it: download the update file from the link in the plug's web interface and upload it there. Not included when building from the yaml packages.
+
 ## Advanced Settings (set via YAML substitutions)
 
 You can configure the following aspects by adding substitutions to your own yaml. Adding one of these will overwrite the corresponding default from the packages above.

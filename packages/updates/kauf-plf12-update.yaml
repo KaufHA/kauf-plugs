@@ -1,6 +1,10 @@
+substitutions:
+  sub_update_model: plf12
+
 packages:
-  kauf_plug_base:   !include ../kauf-plf12.yaml
-  kauf_plug_update: !include includes/kauf-plugs-common-update.yaml
+  kauf_plug_base:         !include ../kauf-plf12.yaml
+  kauf_plug_update:       !include includes/kauf-plugs-common-update.yaml
+  kauf_plug_update_check: !include includes/kauf-plugs-update-check.yaml
 
 dashboard_import:
   package_import_url: github://KaufHA/kauf-plugs/packages/kauf-plf12.yaml

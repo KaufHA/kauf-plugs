@@ -1,0 +1,21 @@
+# Update check for the PLF10/PLF12 binary update files, same as the bulbs and switches.
+# ESP8266 only (kauf_esp8266_update), so the PLF14 update file doesn't include it.
+# The including file sets sub_update_model (plf10 or plf12); each model has its own manifest.
+
+substitutions:
+  sub_update_source: http://kaufha.com/kauf-manifests/${sub_update_model}/manifest.json
+  sub_update_release_url: https://github.com/KaufHA/kauf-plugs/releases/latest
+  sub_update_firmware_url: https://github.com/KaufHA/kauf-plugs/releases/latest/download/kauf-${sub_update_model}-v{version}-update.bin.gz
+
+
+http_request:
+  esp8266_disable_ssl_support: true
+
+
+update:
+  - platform: kauf_esp8266_update
+    name: Firmware Update
+    source: $sub_update_source
+    release_url: $sub_update_release_url
+    firmware_url: $sub_update_firmware_url
+    update_interval: 7d
